@@ -7,9 +7,15 @@
 
 import { CountMeasure } from '@model/metrics/CountMeasure';
 import { FormulaMeasure } from '@model/metrics/FormulaMeasure';
-import { MeasureInputWithCount } from '@model/metrics/MeasureInputWithCount';
-import { MeasureInputWithFormula } from '@model/metrics/MeasureInputWithFormula';
 /**
- * @type MeasureInput One measure: exactly one of count or formula, with an optional label.
+ * @interface MeasureInput One measure: exactly one of count or formula, with an optional label.
  */
-export type MeasureInput = MeasureInputWithCount | MeasureInputWithFormula;
+export interface MeasureInput {
+    /**
+     * Optional label, up to 100 characters.
+     */
+    'label'?: string;
+    'count'?: CountMeasure;
+    'formula'?: FormulaMeasure;
+}
+

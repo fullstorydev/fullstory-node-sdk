@@ -6,9 +6,14 @@
  */
 
 import { SegmentFilter } from '@model/metrics/SegmentFilter';
-import { SegmentWithFilter } from '@model/metrics/SegmentWithFilter';
-import { SegmentWithId } from '@model/metrics/SegmentWithId';
 /**
- * @type Segment Either a saved segment by id or an inline filter.
+ * @interface Segment Either a saved segment by id or an inline filter.
  */
-export type Segment = SegmentWithFilter | SegmentWithId;
+export interface Segment {
+    /**
+     * A saved segment id.
+     */
+    'id'?: string;
+    'filter'?: SegmentFilter;
+}
+

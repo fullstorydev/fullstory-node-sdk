@@ -1,5 +1,12 @@
 {
     "!include": "shared/openapi-gen.config.json",
-    "inputSpec": "specs/metrics.openapi.json",
-    "resourceName": "metrics"
+    "inputSpec": "specs/metrics.swagger.json",
+    "resourceName": "metrics",
+    "schemaMappings": {
+        "google.protobuf.NullValue": "null",
+        "fullstory.v3beta.apierror.ErrorResponse": "ErrorResponse"
+    },
+    "typeMappings": {
+        "object": "any"
+    }
 }

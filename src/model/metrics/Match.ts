@@ -25,11 +25,20 @@ import { MatchUrlPart } from '@model/metrics/MatchUrlPart';
  *A Reference is {"id": id} or {"name": name}; a name must match exactly one.
  */
 export interface Match {
+    /**
+     * The match operator, by event:
+     *element events text_is, text_is_not, text_contains_word, text_not_contains_word, text_starts_with,
+     *text_ends_with, css, css_exact, css_contains, element; page_view page_is, page_is_not; url_view, page_refresh,
+     *network_error, slow_request is, is_not, starts_with, ends_with, contains, contains_word, not_contains_word,
+     *matches, not_matches, is_set, is_not_set; performance events at_least, at_most, between; console_error and
+     *uncaught_exception is, is_not, starts_with, ends_with, contains, contains_word, not_contains_word;
+     *custom_event named, not_named; defined_event is.
+     */
     'op'?: string;
     /**
      * A string, number, Reference, or a list of them.
      */
-    'value'?: any | null;
+    'value'?: any;
     'url_part'?: MatchUrlPart;
 }
 

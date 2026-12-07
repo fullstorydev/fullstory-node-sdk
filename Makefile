@@ -4,7 +4,7 @@ build: setup-all gen-openapi
 	npm run build:production
 
 .PHONY: gen-openapi
-gen-openapi: gen-metrics-spec
+gen-openapi: 
 	mvn clean package -f ./openapi-generator -DskipTests
 
 	# setup the custom generator and generate files
@@ -15,12 +15,6 @@ gen-openapi: gen-metrics-spec
 
 	# fix any lint errors for the generated comments and descriptions
 	npm run lint:fix
-
-# metrics.swagger.json is copied by hand from mn (like events and users); metrics.proto supplies the
-# oneof member lists. The converter rewrites x-fs-oneof messages into OpenAPI 3 oneOf.
-.PHONY: gen-metrics-spec
-gen-metrics-spec:
-	node scripts/swagger-oneof-to-openapi3.mjs specs/metrics.swagger.json specs/metrics.proto specs/metrics.openapi.json
 
 .PHONY: setup-all
 setup-all: 

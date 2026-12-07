@@ -221,7 +221,8 @@
           "description": "A custom property."
         },
         "op": {
-          "type": "string"
+          "type": "string",
+          "description": "The operator, by field type:\ntext is, is_not, starts_with, ends_with, contains, contains_word, not_contains_word; number is, is_not,\nless_than, greater_than, at_least, at_most, between, not_between; duration less_than, greater_than, at_least,\nat_most, between, not_between; address and version is, is_not, starts_with, ends_with, less_than, greater_than,\nat_least, at_most; date after, before, between, not_between; URL as Match; element_text is, is_not,\ncontains_word, not_contains_word, starts_with, ends_with; element_css matches, not_matches; element is;\nprevious_page and choice is, is_not; boolean fields is. Custom properties: text is, is_not, starts_with,\nends_with, contains; number is, is_not, less_than, greater_than, at_least, at_most; boolean is, is_not; date\nafter, before; any type is_set, is_not_set."
         },
         "value": {
           "description": "A string, number, boolean, or a list of them, depending on field and op. Omit for is_set and is_not_set."
@@ -438,7 +439,8 @@
       "type": "object",
       "properties": {
         "op": {
-          "type": "string"
+          "type": "string",
+          "description": "The match operator, by event:\nelement events text_is, text_is_not, text_contains_word, text_not_contains_word, text_starts_with,\ntext_ends_with, css, css_exact, css_contains, element; page_view page_is, page_is_not; url_view, page_refresh,\nnetwork_error, slow_request is, is_not, starts_with, ends_with, contains, contains_word, not_contains_word,\nmatches, not_matches, is_set, is_not_set; performance events at_least, at_most, between; console_error and\nuncaught_exception is, is_not, starts_with, ends_with, contains, contains_word, not_contains_word;\ncustom_event named, not_named; defined_event is."
         },
         "value": {
           "description": "A string, number, Reference, or a list of them."

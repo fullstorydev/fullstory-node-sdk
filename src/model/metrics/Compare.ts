@@ -13,6 +13,6 @@ export interface Compare {
      * Either a period name (previous_period, previous_day, previous_week, previous_month, previous_quarter,
      *previous_year) as a string, or a date range {"from": date, "to": date}.
      */
-    'to'?: any | null;
+    'to'?: any;
 }
 

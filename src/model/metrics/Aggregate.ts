@@ -20,7 +20,7 @@ export interface Aggregate {
      *total_blocking_time (the event of the same name); page_load_time (page_load); dom_content_loaded_time
      *(dom_content_loaded); request_duration (slow_request, network_error).
      */
-    'property'?: any | null;
+    'property'?: any;
     /**
      * From 1 to 99. Only for percentile.
      */

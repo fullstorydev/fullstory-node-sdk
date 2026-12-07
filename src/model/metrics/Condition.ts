@@ -5,12 +5,10 @@
  * Do not edit manually.
  */
 
-import { ConditionWithField } from '@model/metrics/ConditionWithField';
-import { ConditionWithProperty } from '@model/metrics/ConditionWithProperty';
 import { CustomProperty } from '@model/metrics/CustomProperty';
 import { MatchUrlPart } from '@model/metrics/MatchUrlPart';
 /**
- * @type Condition A condition on context, applied to an event (where) or to a user (SegmentFilter.user). Set exactly one of field or
+ * @interface Condition A condition on context, applied to an event (where) or to a user (SegmentFilter.user). Set exactly one of field or
  *property.
  *
  *Ops by field type:
@@ -42,4 +40,28 @@ import { MatchUrlPart } from '@model/metrics/MatchUrlPart';
  *  greater_than, at_least, at_most; boolean is, is_not; date after, before; any type is_set or is_not_set, which
  *  take no value.
  */
-export type Condition = ConditionWithField | ConditionWithProperty;
+export interface Condition {
+    /**
+     * A built-in field name.
+     */
+    'field'?: string;
+    'property'?: CustomProperty;
+    /**
+     * The operator, by field type:
+     *text is, is_not, starts_with, ends_with, contains, contains_word, not_contains_word; number is, is_not,
+     *less_than, greater_than, at_least, at_most, between, not_between; duration less_than, greater_than, at_least,
+     *at_most, between, not_between; address and version is, is_not, starts_with, ends_with, less_than, greater_than,
+     *at_least, at_most; date after, before, between, not_between; URL as Match; element_text is, is_not,
+     *contains_word, not_contains_word, starts_with, ends_with; element_css matches, not_matches; element is;
+     *previous_page and choice is, is_not; boolean fields is. Custom properties: text is, is_not, starts_with,
+     *ends_with, contains; number is, is_not, less_than, greater_than, at_least, at_most; boolean is, is_not; date
+     *after, before; any type is_set, is_not_set.
+     */
+    'op'?: string;
+    /**
+     * A string, number, boolean, or a list of them, depending on field and op. Omit for is_set and is_not_set.
+     */
+    'value'?: any;
+    'url_part'?: MatchUrlPart;
+}
+
