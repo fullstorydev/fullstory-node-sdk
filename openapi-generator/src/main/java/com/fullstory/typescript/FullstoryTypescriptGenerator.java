@@ -24,6 +24,13 @@ public class FullstoryTypescriptGenerator extends AbstractTypeScriptClientCodege
   // source folder where to write the files, relative to root
   protected String sourceFolder = "src";
   protected String fsPrefix = "fullstory.v2";
+  // v3beta and later schemas are nested one level deeper, i.e. fullstory.v3beta.analytics.metrics.Measure
+  private static final java.util.regex.Pattern FS_VERSIONED_PREFIX = java.util.regex.Pattern
+      .compile("^fullstory\\.v\\d+(beta\\d*)?\\..+");
+
+  private boolean isFsName(String name) {
+    return name != null && (name.startsWith(fsPrefix) || FS_VERSIONED_PREFIX.matcher(name).matches());
+  }
   protected String resourceName = "";
   protected Map<String, List<String>> skipGenerateOperation = new HashMap<>();
 
@@ -114,7 +121,7 @@ public class FullstoryTypescriptGenerator extends AbstractTypeScriptClientCodege
    **/
   @Override
   protected String toTypescriptTypeName(String name, String safePrefix) {
-    if (name != null && name.startsWith(fsPrefix)) {
+    if (isFsName(name)) {
       String[] segments = name.split("\\.");
       if (segments.length > 2) {
         name = segments[segments.length - 1];
@@ -173,10 +180,15 @@ public class FullstoryTypescriptGenerator extends AbstractTypeScriptClientCodege
    * Subfolder inside modelFileFolder() to write model files.
    */
   private String toModelFolderName(String name) {
-    if (name != null && name.startsWith(fsPrefix)) {
+    if (isFsName(name)) {
       String[] segments = name.split("\\.");
-      if (segments.length > 2) {
-        name = segments[2];
+      if (name.startsWith(fsPrefix)) {
+        if (segments.length > 2) {
+          name = segments[2];
+        }
+      } else if (segments.length > 3) {
+        // the package right before the type name, i.e. metrics
+        name = segments[segments.length - 2];
       }
     } else {
       // if not starting with fsPrefix, then don't put in any subfolder.

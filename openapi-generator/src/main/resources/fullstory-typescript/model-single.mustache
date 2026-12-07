@@ -8,6 +8,15 @@
 {{#tsImports}}
 import { {{classname}} } from '@model/{{filename}}';
 {{/tsImports}}
+{{#oneOf}}
+{{#-first}}
+/**
+* @type {{classname}}{{#unescapedDescription}} {{{.}}}{{/unescapedDescription}}
+*/
+export type {{classname}} = {{/-first}}{{^-first}} | {{/-first}}{{{.}}}{{#-last}};
+{{/-last}}
+{{/oneOf}}
+{{^oneOf}}
 {{^isEnum}}
 /**
 * @interface {{classname}}{{#unescapedDescription}} {{{.}}}{{/unescapedDescription}}
@@ -66,5 +75,6 @@ export enum {{classname}} {
     {{/allowableValues}}
 }
 {{/isEnum}}
+{{/oneOf}}
 {{/model}}
 {{/models}}

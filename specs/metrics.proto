@@ -1,0 +1,602 @@
+syntax = "proto3";
+
+package fullstory.v3beta.analytics.metrics;
+
+import "fs/api/fullstoryapis/v3beta/apierror/errors.proto";
+import "fs/auth/grpcauth/options.proto";
+import "fs/distrib/fsgrpc/fsgrpcgateway/options.proto";
+import "fs/fsprotos/options.proto";
+import "fs/mcp/mcpopts/options.proto";
+import "google/api/annotations.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/wrappers.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+
+option go_package = "fs/api/fullstoryapis/v3beta/analytics/metrics;metrics";
+option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_swagger) = {
+  host: "api.fullstory.com"
+  info: {
+    title: "Introduction"
+    description: "Compute Fullstory metrics."
+    version: "v3beta"
+  }
+  schemes: HTTPS
+  consumes: "application/json"
+  produces: "application/json"
+  security_definitions: {
+    security: {
+      key: "ApiKeyAuth"
+      value: {
+        type: TYPE_API_KEY
+        in: IN_HEADER
+        name: "Authorization"
+        description: "The HTTP API requires an API key that you can generate from the Fullstory app. The header value takes the form \"Bearer {YOUR_API_KEY}\"."
+      }
+    }
+  }
+  security: {
+    security_requirement: {
+      key: "ApiKeyAuth"
+      value: {}
+    }
+  }
+  responses: {
+    key: "400"
+    value: {
+      description: "Returned when the request is invalid. code is invalid_argument and description lists every problem, one per line, each naming the request field. Fix them all and retry."
+      schema: {
+        json_schema: {
+          ref: ".fullstory.v3beta.apierror.ErrorResponse"
+        }
+      }
+    }
+  }
+  responses: {
+    key: "401"
+    value: {
+      description: "Returned when access to the resource is unauthorized."
+      schema: {
+        json_schema: {
+          ref: ".fullstory.v3beta.apierror.ErrorResponse"
+        }
+      }
+    }
+  }
+  responses: {
+    key: "403"
+    value: {
+      description: "Returned when access is not allowed due to insufficient permissions."
+      schema: {
+        json_schema: {
+          ref: ".fullstory.v3beta.apierror.ErrorResponse"
+        }
+      }
+    }
+  }
+  responses: {
+    key: "429"
+    value: {
+      description: "Returned when the client has exceeded the rate limit for this endpoint. A Retry-After header will be included with the response."
+      schema: {
+        json_schema: {
+          ref: ".fullstory.v3beta.apierror.ErrorResponse"
+        }
+      }
+    }
+  }
+  responses: {
+    key: "500"
+    value: {
+      description: "Returned when a server error is encountered."
+      schema: {
+        json_schema: {
+          ref: ".fullstory.v3beta.apierror.ErrorResponse"
+        }
+      }
+    }
+  }
+};
+
+service Metrics {
+  option (fsgrpcgateway.cog_config_dir) = "fs/services/mcp/cfg";
+
+  // Computes a metric from its measures and query and returns its rows. When the request has problems, nothing is
+  // computed and the error lists every problem.
+  rpc ComputeMetric(ComputeMetricRequest) returns (ComputeMetricResponse) {
+    option (google.api.http) = {
+      post: "/v3beta/analytics/metrics/compute"
+      body: "*"
+    };
+    option (grpcauth.sessions).allow_app.flags = PermViewMetrics;
+    option (grpcauth.sessions).allowed_contexts = ORG;
+    option (grpcauth.sessions).context_not_in_request = true;
+    option (mcpopts.tool) = {
+      verb: POST,
+      data_class: CAPTURED_DETAIL
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      summary: "Compute Metric"
+      description: "Checks the metric and computes it. When the request has problems, nothing is computed and a 400 lists every problem in `description`, one per line."
+      tags: "Metrics"
+    };
+  }
+}
+
+message ComputeMetricRequest {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {
+      required: [
+        "measures",
+        "time_range",
+        "view"
+      ]
+    }
+    example: '{"measures":[{"count":{"of":{"event":"dead_click"},"aggregate":{"method":"sessions"}}}],"time_range":{"preset":"past_30_days"},"view":{"type":"trend"}}'
+  };
+
+  // Required. 1 to 5 count measures and 0 to 3 formulas. Do not write ids: counts get A to E and formulas f1 to f3,
+  // in the order listed. Every invalid part is reported in the 400 description with its path.
+  repeated MeasureInput measures = 1;
+  // Required. Either a preset or a from/to date range.
+  TimeRange time_range = 2 [json_name = "time_range"];
+  // Required. One view per call. A trend view or a breakdown view changes which other fields are allowed, see MetricView.
+  MetricView view = 3;
+  // Optional. At most one segment.
+  repeated Segment segments = 4;
+  // Optional. Default session.
+  SegmentScope segment_scope = 5 [json_name = "segment_scope"];
+  // Optional. Adds a compare_value to every row and total.
+  Compare compare = 6;
+  // Optional. Measure ids to return, A to E or f1 to f3. Leave it out to return every measure. A breakdown returns
+  // exactly one measure, so when measures defines more than one, show must name exactly one id.
+  repeated string show = 7;
+}
+
+// Whether a segment counts events in matching sessions or from matching users.
+enum SegmentScope {
+  option (fsprotos.lint_enum_suppress) = ELEMENT_NAMES;
+  // Not set. The default, session, applies.
+  unspecified = 0;
+  // Counts events in matching sessions.
+  session = 1;
+  // Counts every event from matching users.
+  user = 2;
+}
+
+// One measure: exactly one of count or formula, with an optional label.
+message MeasureInput {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {
+      extensions: {
+        key: "x-fs-oneof"
+        value {
+          string_value: "kind"
+        }
+      }
+    }
+  };
+
+  // Optional label, up to 100 characters.
+  string label = 1;
+  oneof kind {
+    CountMeasure count = 2;
+    FormulaMeasure formula = 3;
+  }
+}
+
+// A measure that counts or aggregates events.
+message CountMeasure {
+  // The events to count.
+  Event of = 1;
+  // How to aggregate them. There is no default.
+  Aggregate aggregate = 2;
+  // Optional. Trend views only.
+  Window window = 3;
+}
+
+// A measure computed from count measures.
+message FormulaMeasure {
+  // Arithmetic over count ids with + - * / numbers and parentheses, such as "A / B * 100". It cannot use another
+  // formula.
+  string expression = 1;
+  // Optional. The only supported value is "all".
+  string breakdown = 2;
+}
+
+// A moving window over a trend view.
+message Window {
+  enum Type {
+    option (fsprotos.lint_enum_suppress) = ELEMENT_NAMES;
+    unspecified = 0;
+    rolling = 1;
+    rolling_average = 2;
+    // Takes no size.
+    cumulative = 3;
+  }
+  Type type = 1;
+  // An integer of at least 2. Not allowed for cumulative.
+  optional int32 size = 2;
+}
+
+// Selects events by name, narrowed by what was hit and by conditions on context.
+message Event {
+  enum Name {
+    option (fsprotos.lint_enum_suppress) = ELEMENT_NAMES;
+    unspecified = 0;
+    // Every event. There is no default.
+    any = 1;
+    page_view = 2;
+    url_view = 3;
+    page_refresh = 4;
+    custom_event = 5;
+    defined_event = 6;
+    click = 7;
+    dead_click = 8;
+    rage_click = 9;
+    error_click = 10;
+    change = 11;
+    copy = 12;
+    paste = 13;
+    highlight = 14;
+    seen = 15;
+    network_error = 16;
+    slow_request = 17;
+    console_error = 18;
+    uncaught_exception = 19;
+    cls = 20;
+    fid = 21;
+    inp = 22;
+    lcp = 23;
+    ttfb = 24;
+    page_load = 25;
+    dom_content_loaded = 26;
+    first_meaningful_paint = 27;
+    time_to_interactive = 28;
+    total_blocking_time = 29;
+    app_forced_restart = 30;
+    backgrounded = 31;
+    crash = 32;
+    low_memory = 33;
+    pinch_gesture = 34;
+    thrashed_cursor = 35;
+  }
+  Name event = 1;
+  // Optional. Narrows by what was hit. any and the mobile events take no match.
+  Match match = 2;
+  // Optional. Up to 10 conditions on context, AND-ed.
+  repeated Condition where = 3;
+}
+
+// Narrows an event by what was hit. The allowed ops and the shape of value depend on the event:
+//   - Element events (click, rage_click, dead_click, error_click, change, seen, highlight, copy, paste): op is
+//     text_is, text_is_not, text_contains_word, text_not_contains_word, text_starts_with, text_ends_with, css,
+//     css_exact, css_contains or element. value is a string or list of strings, or for element a Reference or list
+//     of References.
+//   - page_view: op page_is or page_is_not, value a Reference or list of References.
+//   - url_view, page_refresh, network_error, slow_request: url_part is required. op is is, is_not, starts_with,
+//     ends_with, contains, contains_word, not_contains_word, matches, not_matches, is_set or is_not_set. value is a
+//     string or list and is not allowed for is_set and is_not_set.
+//   - Performance events: op at_least, at_most or between, value a number in milliseconds ([min, max] for between;
+//     cls is unitless).
+//   - console_error and uncaught_exception: op is, is_not, starts_with, ends_with, contains, contains_word or
+//     not_contains_word, value a string or list.
+//   - custom_event: op named or not_named, value an event name the org has sent.
+//   - defined_event: op is, value a Reference.
+// A Reference is {"id": id} or {"name": name}; a name must match exactly one.
+message Match {
+  enum UrlPart {
+    option (fsprotos.lint_enum_suppress) = ELEMENT_NAMES;
+    unspecified = 0;
+    full = 1;
+    host = 2;
+    path = 3;
+    query = 4;
+    fragment = 5;
+    hash_path = 6;
+  }
+  string op = 1;
+  // A string, number, Reference, or a list of them.
+  google.protobuf.Value value = 2;
+  UrlPart url_part = 3 [json_name = "url_part"];
+}
+
+// A condition on context, applied to an event (where) or to a user (SegmentFilter.user). Set exactly one of field or
+// property.
+//
+// Ops by field type:
+//   - Text fields (user_email, user_name, user_id, city, region, country, user_agent, device_model, device_vendor,
+//     app_name, app_package, app_screen, page_title, page_name, request_method): is, is_not, starts_with, ends_with,
+//     contains, contains_word, not_contains_word. value is a string or a list meaning OR.
+//   - Number fields (status_code, scroll_depth, viewport_width, viewport_height, screen_width, screen_height,
+//     console_errors_on_page, console_warnings_on_page): is, is_not, less_than, greater_than, at_least, at_most,
+//     between, not_between. value is a whole number, a list for is and is_not, or [min, max] for between and
+//     not_between.
+//   - Duration fields in milliseconds (active_time_on_page, time_since_page_load, time_since_session_start,
+//     time_on_page): less_than, greater_than, at_least, at_most, between, not_between. value is a number or
+//     [min, max].
+//   - Address and version fields (ip_address, browser_version, app_version, app_os_version): is, is_not,
+//     starts_with, ends_with, less_than, greater_than, at_least, at_most. value is one string.
+//   - Date fields (session_start, page_start): after, before, between, not_between. value is an ISO date or RFC 3339
+//     time, or [from, to].
+//   - URL fields (url, referrer, request_url): as the url match on Match, with url_part required.
+//   - element_text: is, is_not, contains_word, not_contains_word, starts_with, ends_with. value is a string or list.
+//   - element_css: matches or not_matches. value is a CSS selector or list.
+//   - element: is, value a Reference.
+//   - previous_page: is or is_not, value a Reference or list.
+//   - user_signed_up, is_session_entry_page, is_session_exit_page: is, value true or false.
+//   - Choice fields: is or is_not, value a list of names: device (desktop, mobile, tablet, robot, unknown), browser
+//     (chrome, safari, firefox, edge, ie, opera, yandex, duckduckgo, robot, unknown), os (windows, macos, linux,
+//     android, ios, chrome_os, windows_phone, robot, unknown), platform (web, mobile_app, server).
+//   - User fields in a segment filter: user_email, user_name, user_id with the text ops, and user_signed_up with is.
+//   - Custom properties: text is, is_not, starts_with, ends_with, contains; number is, is_not, less_than,
+//     greater_than, at_least, at_most; boolean is, is_not; date after, before; any type is_set or is_not_set, which
+//     take no value.
+message Condition {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {
+      extensions: {
+        key: "x-fs-oneof"
+        value {
+          string_value: "target"
+        }
+      }
+    }
+  };
+
+  oneof target {
+    // A built-in field name.
+    string field = 1;
+    // A custom property.
+    CustomProperty property = 2;
+  }
+  string op = 3;
+  // A string, number, boolean, or a list of them, depending on field and op. Omit for is_set and is_not_set.
+  google.protobuf.Value value = 4;
+  // Required for the URL fields (url, referrer, request_url).
+  Match.UrlPart url_part = 5 [json_name = "url_part"];
+}
+
+// A custom property.
+message CustomProperty {
+  enum Scope {
+    option (fsprotos.lint_enum_suppress) = ELEMENT_NAMES;
+    unspecified_scope = 0;
+    event = 1;
+    page = 2;
+    element = 3;
+    user = 4;
+  }
+  enum Type {
+    option (fsprotos.lint_enum_suppress) = ELEMENT_NAMES;
+    unspecified_type = 0;
+    text = 1;
+    number = 2;
+    boolean = 3;
+    date = 4;
+  }
+  Scope scope = 1;
+  string name = 2;
+  // number matches int and real, so an org that has both gets an ambiguous_name error.
+  Type type = 3;
+  // Defaults to false.
+  optional bool list = 4;
+}
+
+// Holds the aggregate methods. Enum values share a scope with sibling fields, and percentile is also a field name of
+// Aggregate.
+message AggregateMethod {
+  enum Method {
+    option (fsprotos.lint_enum_suppress) = ELEMENT_NAMES;
+    unspecified = 0;
+    events = 1;
+    users = 2;
+    sessions = 3;
+    page_views = 4;
+    // property must be a custom property object, {"property": {scope, name, type}}.
+    distinct_values = 5;
+    // sum, average, min, max and median need a property that is a custom property object or a built-in name.
+    sum = 6;
+    average = 7;
+    min = 8;
+    max = 9;
+    median = 10;
+    // Needs the same property as sum, plus percentile.
+    percentile = 11;
+  }
+}
+
+// How to aggregate events. events, users, sessions and page_views count events or distinct ones. The other methods
+// need a property.
+message Aggregate {
+  AggregateMethod.Method method = 1;
+  // Either a custom property object {"property": {scope, name, type}} (the same shape as the property of a where
+  // condition, wrapped in a "property" key) or a built-in name as a string. A built-in must belong to the event: time_on_page,
+  // active_time_on_page, scroll_depth (page_view, url_view); page_view_total_time, page_view_active_time,
+  // page_view_focus_time, page_view_visible_time (page_view); lcp, fid, inp, ttfb, cls, time_to_interactive,
+  // total_blocking_time (the event of the same name); page_load_time (page_load); dom_content_loaded_time
+  // (dom_content_loaded); request_duration (slow_request, network_error).
+  google.protobuf.Value property = 2;
+  // From 1 to 99. Only for percentile.
+  optional int32 percentile = 3;
+}
+
+// Either a preset or a from/to date range, never both.
+message TimeRange {
+  enum Preset {
+    option (fsprotos.lint_enum_suppress) = ELEMENT_NAMES;
+    unspecified = 0;
+    today = 1;
+    yesterday = 2;
+    past_60_minutes = 3;
+    past_3_hours = 4;
+    past_6_hours = 5;
+    past_24_hours = 6;
+    past_48_hours = 7;
+    past_7_days = 8;
+    past_28_days = 9;
+    past_30_days = 10;
+    past_90_days = 11;
+    past_6_months = 12;
+    past_9_months = 13;
+    past_year = 14;
+    this_month = 15;
+  }
+  Preset preset = 1;
+  // Start of a date range, as an ISO date or RFC 3339. Use with to.
+  string from = 2;
+  // End of a date range, as an ISO date or RFC 3339. Use with from.
+  string to = 3;
+}
+
+// One view per call.
+//   - number returns one value per measure. No other field is allowed.
+//   - trend returns one row per shown measure per bucket. Only every is allowed.
+//   - breakdown groups by 1 to 3 dimensions and returns exactly one measure. by is required. Only by, limit, sort
+//     and include_total are allowed.
+// Mixing fields from another type is a view_conflict error. A window on a count also needs a trend view. The type
+// is a field because the JSON wire format is {"type": ...} next to the other fields.
+message MetricView {
+  enum Type {
+    option (fsprotos.lint_enum_suppress) = ELEMENT_NAMES;
+    unspecified_type = 0;
+    number = 1;
+    trend = 2;
+    breakdown = 3;
+  }
+  enum Every {
+    option (fsprotos.lint_enum_suppress) = ELEMENT_NAMES;
+    unspecified_every = 0;
+    minute = 1;
+    hour = 2;
+    day = 3;
+    week = 4;
+    month = 5;
+  }
+  enum Sort {
+    option (fsprotos.lint_enum_suppress) = ELEMENT_NAMES;
+    unspecified_sort = 0;
+    asc = 1;
+    desc = 2;
+  }
+  Type type = 1;
+  // Trend only. Defaults to day.
+  Every every = 2;
+  // Breakdown only. Required. 1 to 3 dimensions: a built-in dimension such as page, url, url_path, browser, device,
+  // os, country, region, city, referrer, element_text, user_email, user_id, utm_source, utm_medium, utm_campaign,
+  // app_screen as a string, or a custom property as {"property": {scope, name, type}}.
+  repeated google.protobuf.Value by = 3;
+  // Breakdown only. 1 to 500. Defaults to 50.
+  optional int32 limit = 4;
+  // Breakdown only. Defaults to desc.
+  Sort sort = 5;
+  // Breakdown only. Returns a total per shown measure.
+  optional bool include_total = 6 [json_name = "include_total"];
+}
+
+// Either a saved segment by id or an inline filter.
+message Segment {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {
+      extensions: {
+        key: "x-fs-oneof"
+        value {
+          string_value: "kind"
+        }
+      }
+    }
+  };
+
+  oneof kind {
+    // A saved segment id.
+    string id = 1;
+    SegmentFilter filter = 2;
+  }
+}
+
+// Selects users or sessions by what they did.
+message SegmentFilter {
+  // All AND-ed.
+  repeated DidItem did = 1;
+  // All AND-ed. Needs a did or user item to start from.
+  repeated DidNotItem did_not = 2 [json_name = "did_not"];
+  // Conditions on the user, AND-ed: user_email, user_name and user_id with text ops, user_signed_up with op is and
+  // value true or false, or a custom property whose scope is user.
+  repeated Condition user = 3;
+  Constraints constraints = 4;
+}
+
+message DidItem {
+  Event of = 1;
+  // How often the event happened.
+  DidCount count = 2;
+}
+
+message DidCount {
+  optional double at_least = 1 [json_name = "at_least"];
+  // Milliseconds.
+  optional double within = 2;
+}
+
+message DidNotItem {
+  Event of = 1;
+}
+
+message Constraints {
+  enum Platform {
+    option (fsprotos.lint_enum_suppress) = ELEMENT_NAMES;
+    unspecified = 0;
+    web = 1;
+    mobile_app = 2;
+    server = 3;
+  }
+  optional bool in_order = 1 [json_name = "in_order"];
+  optional bool in_same_session = 2 [json_name = "in_same_session"];
+  // Milliseconds.
+  optional double within = 3;
+  Platform platform = 4;
+}
+
+// Adds a compare_value to every row and total.
+message Compare {
+  // Either a period name (previous_period, previous_day, previous_week, previous_month, previous_quarter,
+  // previous_year) as a string, or a date range {"from": date, "to": date}.
+  google.protobuf.Value to = 1;
+}
+
+message ComputeMetricResponse {
+  // The computed rows.
+  Result result = 1;
+  // Values that were undefined, such as a ratio over an empty group. They are returned as 0.
+  repeated string undefined_values = 2 [json_name = "undefined_values"];
+}
+
+message Result {
+  repeated Measure measures = 1;
+  repeated Row rows = 2;
+  // One entry per shown measure when the breakdown asked for include_total.
+  repeated Total totals = 3;
+}
+
+message Measure {
+  string id = 1;
+  string label = 2;
+}
+
+message Row {
+  string measure = 1;
+  // Start date of the bucket, YYYY-MM-DD.
+  string from = 2;
+  // End date of the bucket, YYYY-MM-DD.
+  string to = 3;
+  // One value per view.by dimension, in order.
+  repeated string groups = 4;
+  double value = 5;
+  google.protobuf.DoubleValue compare_value = 6 [json_name = "compare_value"];
+  bool partial = 7;
+}
+
+message Total {
+  string measure = 1;
+  double value = 2;
+  google.protobuf.DoubleValue compare_value = 3 [json_name = "compare_value"];
+}

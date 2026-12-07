@@ -6,4 +6,5 @@
  * Here simply take the first one here.
  */
 export * from './events.index';
+export * from './metrics.index';
 export * from './users.index';

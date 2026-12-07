@@ -1,0 +1,886 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Introduction",
+    "description": "Compute Fullstory metrics.",
+    "version": "v3beta"
+  },
+  "tags": [
+    {
+      "name": "Metrics"
+    }
+  ],
+  "servers": [
+    {
+      "url": "https://api.fullstory.com"
+    }
+  ],
+  "paths": {
+    "/v3beta/analytics/metrics/compute": {
+      "post": {
+        "summary": "Compute Metric",
+        "description": "Checks the metric and computes it. When the request has problems, nothing is computed and a 400 lists every problem in `description`, one per line.",
+        "operationId": "ComputeMetric",
+        "tags": [
+          "Metrics"
+        ],
+        "x-codegen-request-body-name": "body",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.ComputeMetricRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.ComputeMetricResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Returned when the request is invalid. code is invalid_argument and description lists every problem, one per line, each naming the request field. Fix them all and retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/fullstory.v2.apierror.ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Returned when access to the resource is unauthorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/fullstory.v2.apierror.ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Returned when access is not allowed due to insufficient permissions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/fullstory.v2.apierror.ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Returned when the client has exceeded the rate limit for this endpoint. A Retry-After header will be included with the response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/fullstory.v2.apierror.ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Returned when a server error is encountered.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/fullstory.v2.apierror.ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "fullstory.v2.apierror.ErrorResponse": {
+        "type": "object",
+        "description": "A structured error response from the server",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Long form description of what went wrong"
+          },
+          "code": {
+            "type": "string",
+            "description": "A short snake-cased value that is safe to handle programmatically"
+          }
+        },
+        "required": [
+          "message",
+          "code"
+        ]
+      },
+      "fullstory.v3beta.analytics.metrics.Aggregate": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.AggregateMethodMethod"
+          },
+          "property": {
+            "description": "Either a custom property object {\"property\": {scope, name, type}} (the same shape as the property of a where\ncondition, wrapped in a \"property\" key) or a built-in name as a string. A built-in must belong to the event: time_on_page,\nactive_time_on_page, scroll_depth (page_view, url_view); page_view_total_time, page_view_active_time,\npage_view_focus_time, page_view_visible_time (page_view); lcp, fid, inp, ttfb, cls, time_to_interactive,\ntotal_blocking_time (the event of the same name); page_load_time (page_load); dom_content_loaded_time\n(dom_content_loaded); request_duration (slow_request, network_error)."
+          },
+          "percentile": {
+            "type": "integer",
+            "format": "int32",
+            "description": "From 1 to 99. Only for percentile."
+          }
+        },
+        "description": "How to aggregate events. events, users, sessions and page_views count events or distinct ones. The other methods\nneed a property."
+      },
+      "fullstory.v3beta.analytics.metrics.AggregateMethodMethod": {
+        "type": "string",
+        "enum": [
+          "unspecified",
+          "events",
+          "users",
+          "sessions",
+          "page_views",
+          "distinct_values",
+          "sum",
+          "average",
+          "min",
+          "max",
+          "median",
+          "percentile"
+        ],
+        "default": "unspecified",
+        "description": " - distinct_values: property must be a custom property object, {\"property\": {scope, name, type}}.\n - sum: sum, average, min, max and median need a property that is a custom property object or a built-in name.\n - percentile: Needs the same property as sum, plus percentile."
+      },
+      "fullstory.v3beta.analytics.metrics.Compare": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "description": "Either a period name (previous_period, previous_day, previous_week, previous_month, previous_quarter,\nprevious_year) as a string, or a date range {\"from\": date, \"to\": date}."
+          }
+        },
+        "description": "Adds a compare_value to every row and total."
+      },
+      "fullstory.v3beta.analytics.metrics.ComputeMetricRequest": {
+        "type": "object",
+        "example": {
+          "measures": [
+            {
+              "count": {
+                "of": {
+                  "event": "dead_click"
+                },
+                "aggregate": {
+                  "method": "sessions"
+                }
+              }
+            }
+          ],
+          "time_range": {
+            "preset": "past_30_days"
+          },
+          "view": {
+            "type": "trend"
+          }
+        },
+        "properties": {
+          "measures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.MeasureInput"
+            },
+            "description": "Required. 1 to 5 count measures and 0 to 3 formulas. Do not write ids: counts get A to E and formulas f1 to f3,\nin the order listed. Every invalid part is reported in the 400 description with its path."
+          },
+          "time_range": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.TimeRange",
+            "description": "Required. Either a preset or a from/to date range."
+          },
+          "view": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.MetricView",
+            "description": "Required. One view per call. A trend view or a breakdown view changes which other fields are allowed, see MetricView."
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.Segment"
+            },
+            "description": "Optional. At most one segment."
+          },
+          "segment_scope": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.SegmentScope",
+            "description": "Optional. Default session."
+          },
+          "compare": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.Compare",
+            "description": "Optional. Adds a compare_value to every row and total."
+          },
+          "show": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional. Measure ids to return, A to E or f1 to f3. Leave it out to return every measure. A breakdown returns\nexactly one measure, so when measures defines more than one, show must name exactly one id."
+          }
+        },
+        "required": [
+          "measures",
+          "time_range",
+          "view"
+        ]
+      },
+      "fullstory.v3beta.analytics.metrics.ComputeMetricResponse": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.Result",
+            "description": "The computed rows."
+          },
+          "undefined_values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Values that were undefined, such as a ratio over an empty group. They are returned as 0."
+          }
+        }
+      },
+      "fullstory.v3beta.analytics.metrics.ConditionWithField": {
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string"
+          },
+          "value": {
+            "description": "A string, number, boolean, or a list of them, depending on field and op. Omit for is_set and is_not_set."
+          },
+          "url_part": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.MatchUrlPart",
+            "description": "Required for the URL fields (url, referrer, request_url)."
+          },
+          "field": {
+            "type": "string",
+            "description": "A built-in field name."
+          }
+        },
+        "required": [
+          "field"
+        ]
+      },
+      "fullstory.v3beta.analytics.metrics.ConditionWithProperty": {
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string"
+          },
+          "value": {
+            "description": "A string, number, boolean, or a list of them, depending on field and op. Omit for is_set and is_not_set."
+          },
+          "url_part": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.MatchUrlPart",
+            "description": "Required for the URL fields (url, referrer, request_url)."
+          },
+          "property": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.CustomProperty",
+            "description": "A custom property."
+          }
+        },
+        "required": [
+          "property"
+        ]
+      },
+      "fullstory.v3beta.analytics.metrics.Condition": {
+        "type": "object",
+        "description": "A condition on context, applied to an event (where) or to a user (SegmentFilter.user). Set exactly one of field or\nproperty.\n\nOps by field type:\n  - Text fields (user_email, user_name, user_id, city, region, country, user_agent, device_model, device_vendor,\n    app_name, app_package, app_screen, page_title, page_name, request_method): is, is_not, starts_with, ends_with,\n    contains, contains_word, not_contains_word. value is a string or a list meaning OR.\n  - Number fields (status_code, scroll_depth, viewport_width, viewport_height, screen_width, screen_height,\n    console_errors_on_page, console_warnings_on_page): is, is_not, less_than, greater_than, at_least, at_most,\n    between, not_between. value is a whole number, a list for is and is_not, or [min, max] for between and\n    not_between.\n  - Duration fields in milliseconds (active_time_on_page, time_since_page_load, time_since_session_start,\n    time_on_page): less_than, greater_than, at_least, at_most, between, not_between. value is a number or\n    [min, max].\n  - Address and version fields (ip_address, browser_version, app_version, app_os_version): is, is_not,\n    starts_with, ends_with, less_than, greater_than, at_least, at_most. value is one string.\n  - Date fields (session_start, page_start): after, before, between, not_between. value is an ISO date or RFC 3339\n    time, or [from, to].\n  - URL fields (url, referrer, request_url): as the url match on Match, with url_part required.\n  - element_text: is, is_not, contains_word, not_contains_word, starts_with, ends_with. value is a string or list.\n  - element_css: matches or not_matches. value is a CSS selector or list.\n  - element: is, value a Reference.\n  - previous_page: is or is_not, value a Reference or list.\n  - user_signed_up, is_session_entry_page, is_session_exit_page: is, value true or false.\n  - Choice fields: is or is_not, value a list of names: device (desktop, mobile, tablet, robot, unknown), browser\n    (chrome, safari, firefox, edge, ie, opera, yandex, duckduckgo, robot, unknown), os (windows, macos, linux,\n    android, ios, chrome_os, windows_phone, robot, unknown), platform (web, mobile_app, server).\n  - User fields in a segment filter: user_email, user_name, user_id with the text ops, and user_signed_up with is.\n  - Custom properties: text is, is_not, starts_with, ends_with, contains; number is, is_not, less_than,\n    greater_than, at_least, at_most; boolean is, is_not; date after, before; any type is_set or is_not_set, which\n    take no value.",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.ConditionWithField"
+          },
+          {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.ConditionWithProperty"
+          }
+        ]
+      },
+      "fullstory.v3beta.analytics.metrics.Constraints": {
+        "type": "object",
+        "properties": {
+          "in_order": {
+            "type": "boolean"
+          },
+          "in_same_session": {
+            "type": "boolean"
+          },
+          "within": {
+            "type": "number",
+            "format": "double",
+            "description": "Milliseconds."
+          },
+          "platform": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.ConstraintsPlatform"
+          }
+        }
+      },
+      "fullstory.v3beta.analytics.metrics.ConstraintsPlatform": {
+        "type": "string",
+        "enum": [
+          "unspecified",
+          "web",
+          "mobile_app",
+          "server"
+        ],
+        "default": "unspecified"
+      },
+      "fullstory.v3beta.analytics.metrics.CountMeasure": {
+        "type": "object",
+        "properties": {
+          "of": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.Event",
+            "description": "The events to count."
+          },
+          "aggregate": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.Aggregate",
+            "description": "How to aggregate them. There is no default."
+          },
+          "window": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.Window",
+            "description": "Optional. Trend views only."
+          }
+        },
+        "description": "A measure that counts or aggregates events."
+      },
+      "fullstory.v3beta.analytics.metrics.CustomProperty": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.CustomPropertyScope"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.CustomPropertyType",
+            "description": "number matches int and real, so an org that has both gets an ambiguous_name error."
+          },
+          "list": {
+            "type": "boolean",
+            "description": "Defaults to false."
+          }
+        },
+        "description": "A custom property."
+      },
+      "fullstory.v3beta.analytics.metrics.CustomPropertyScope": {
+        "type": "string",
+        "enum": [
+          "unspecified_scope",
+          "event",
+          "page",
+          "element",
+          "user"
+        ],
+        "default": "unspecified_scope"
+      },
+      "fullstory.v3beta.analytics.metrics.CustomPropertyType": {
+        "type": "string",
+        "enum": [
+          "unspecified_type",
+          "text",
+          "number",
+          "boolean",
+          "date"
+        ],
+        "default": "unspecified_type"
+      },
+      "fullstory.v3beta.analytics.metrics.DidCount": {
+        "type": "object",
+        "properties": {
+          "at_least": {
+            "type": "number",
+            "format": "double"
+          },
+          "within": {
+            "type": "number",
+            "format": "double",
+            "description": "Milliseconds."
+          }
+        }
+      },
+      "fullstory.v3beta.analytics.metrics.DidItem": {
+        "type": "object",
+        "properties": {
+          "of": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.Event"
+          },
+          "count": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.DidCount",
+            "description": "How often the event happened."
+          }
+        }
+      },
+      "fullstory.v3beta.analytics.metrics.DidNotItem": {
+        "type": "object",
+        "properties": {
+          "of": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.Event"
+          }
+        }
+      },
+      "fullstory.v3beta.analytics.metrics.Event": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.EventName"
+          },
+          "match": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.Match",
+            "description": "Optional. Narrows by what was hit. any and the mobile events take no match."
+          },
+          "where": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.Condition"
+            },
+            "description": "Optional. Up to 10 conditions on context, AND-ed."
+          }
+        },
+        "description": "Selects events by name, narrowed by what was hit and by conditions on context."
+      },
+      "fullstory.v3beta.analytics.metrics.EventName": {
+        "type": "string",
+        "enum": [
+          "unspecified",
+          "any",
+          "page_view",
+          "url_view",
+          "page_refresh",
+          "custom_event",
+          "defined_event",
+          "click",
+          "dead_click",
+          "rage_click",
+          "error_click",
+          "change",
+          "copy",
+          "paste",
+          "highlight",
+          "seen",
+          "network_error",
+          "slow_request",
+          "console_error",
+          "uncaught_exception",
+          "cls",
+          "fid",
+          "inp",
+          "lcp",
+          "ttfb",
+          "page_load",
+          "dom_content_loaded",
+          "first_meaningful_paint",
+          "time_to_interactive",
+          "total_blocking_time",
+          "app_forced_restart",
+          "backgrounded",
+          "crash",
+          "low_memory",
+          "pinch_gesture",
+          "thrashed_cursor"
+        ],
+        "default": "unspecified",
+        "description": " - any: Every event. There is no default."
+      },
+      "fullstory.v3beta.analytics.metrics.FormulaMeasure": {
+        "type": "object",
+        "properties": {
+          "expression": {
+            "type": "string",
+            "description": "Arithmetic over count ids with + - * / numbers and parentheses, such as \"A / B * 100\". It cannot use another\nformula."
+          },
+          "breakdown": {
+            "type": "string",
+            "description": "Optional. The only supported value is \"all\"."
+          }
+        },
+        "description": "A measure computed from count measures."
+      },
+      "fullstory.v3beta.analytics.metrics.Match": {
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string"
+          },
+          "value": {
+            "description": "A string, number, Reference, or a list of them."
+          },
+          "url_part": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.MatchUrlPart"
+          }
+        },
+        "description": "Narrows an event by what was hit. The allowed ops and the shape of value depend on the event:\n  - Element events (click, rage_click, dead_click, error_click, change, seen, highlight, copy, paste): op is\n    text_is, text_is_not, text_contains_word, text_not_contains_word, text_starts_with, text_ends_with, css,\n    css_exact, css_contains or element. value is a string or list of strings, or for element a Reference or list\n    of References.\n  - page_view: op page_is or page_is_not, value a Reference or list of References.\n  - url_view, page_refresh, network_error, slow_request: url_part is required. op is is, is_not, starts_with,\n    ends_with, contains, contains_word, not_contains_word, matches, not_matches, is_set or is_not_set. value is a\n    string or list and is not allowed for is_set and is_not_set.\n  - Performance events: op at_least, at_most or between, value a number in milliseconds ([min, max] for between;\n    cls is unitless).\n  - console_error and uncaught_exception: op is, is_not, starts_with, ends_with, contains, contains_word or\n    not_contains_word, value a string or list.\n  - custom_event: op named or not_named, value an event name the org has sent.\n  - defined_event: op is, value a Reference.\nA Reference is {\"id\": id} or {\"name\": name}; a name must match exactly one."
+      },
+      "fullstory.v3beta.analytics.metrics.MatchUrlPart": {
+        "type": "string",
+        "enum": [
+          "unspecified",
+          "full",
+          "host",
+          "path",
+          "query",
+          "fragment",
+          "hash_path"
+        ],
+        "default": "unspecified"
+      },
+      "fullstory.v3beta.analytics.metrics.Measure": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "fullstory.v3beta.analytics.metrics.MeasureInputWithCount": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "Optional label, up to 100 characters."
+          },
+          "count": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.CountMeasure"
+          }
+        },
+        "required": [
+          "count"
+        ]
+      },
+      "fullstory.v3beta.analytics.metrics.MeasureInputWithFormula": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "Optional label, up to 100 characters."
+          },
+          "formula": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.FormulaMeasure"
+          }
+        },
+        "required": [
+          "formula"
+        ]
+      },
+      "fullstory.v3beta.analytics.metrics.MeasureInput": {
+        "type": "object",
+        "description": "One measure: exactly one of count or formula, with an optional label.",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.MeasureInputWithCount"
+          },
+          {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.MeasureInputWithFormula"
+          }
+        ]
+      },
+      "fullstory.v3beta.analytics.metrics.MetricView": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.MetricViewType"
+          },
+          "every": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.MetricViewEvery",
+            "description": "Trend only. Defaults to day."
+          },
+          "by": {
+            "type": "array",
+            "items": {},
+            "description": "Breakdown only. Required. 1 to 3 dimensions: a built-in dimension such as page, url, url_path, browser, device,\nos, country, region, city, referrer, element_text, user_email, user_id, utm_source, utm_medium, utm_campaign,\napp_screen as a string, or a custom property as {\"property\": {scope, name, type}}."
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Breakdown only. 1 to 500. Defaults to 50."
+          },
+          "sort": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.MetricViewSort",
+            "description": "Breakdown only. Defaults to desc."
+          },
+          "include_total": {
+            "type": "boolean",
+            "description": "Breakdown only. Returns a total per shown measure."
+          }
+        },
+        "description": "One view per call.\n  - number returns one value per measure. No other field is allowed.\n  - trend returns one row per shown measure per bucket. Only every is allowed.\n  - breakdown groups by 1 to 3 dimensions and returns exactly one measure. by is required. Only by, limit, sort\n    and include_total are allowed.\nMixing fields from another type is a view_conflict error. A window on a count also needs a trend view. The type\nis a field because the JSON wire format is {\"type\": ...} next to the other fields."
+      },
+      "fullstory.v3beta.analytics.metrics.MetricViewEvery": {
+        "type": "string",
+        "enum": [
+          "unspecified_every",
+          "minute",
+          "hour",
+          "day",
+          "week",
+          "month"
+        ],
+        "default": "unspecified_every"
+      },
+      "fullstory.v3beta.analytics.metrics.MetricViewSort": {
+        "type": "string",
+        "enum": [
+          "unspecified_sort",
+          "asc",
+          "desc"
+        ],
+        "default": "unspecified_sort"
+      },
+      "fullstory.v3beta.analytics.metrics.MetricViewType": {
+        "type": "string",
+        "enum": [
+          "unspecified_type",
+          "number",
+          "trend",
+          "breakdown"
+        ],
+        "default": "unspecified_type"
+      },
+      "fullstory.v3beta.analytics.metrics.Result": {
+        "type": "object",
+        "properties": {
+          "measures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.Measure"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.Row"
+            }
+          },
+          "totals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.Total"
+            },
+            "description": "One entry per shown measure when the breakdown asked for include_total."
+          }
+        }
+      },
+      "fullstory.v3beta.analytics.metrics.Row": {
+        "type": "object",
+        "properties": {
+          "measure": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "description": "Start date of the bucket, YYYY-MM-DD."
+          },
+          "to": {
+            "type": "string",
+            "description": "End date of the bucket, YYYY-MM-DD."
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "One value per view.by dimension, in order."
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
+          },
+          "compare_value": {
+            "type": "number",
+            "format": "double"
+          },
+          "partial": {
+            "type": "boolean"
+          }
+        }
+      },
+      "fullstory.v3beta.analytics.metrics.SegmentWithId": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "A saved segment id."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "fullstory.v3beta.analytics.metrics.SegmentWithFilter": {
+        "type": "object",
+        "properties": {
+          "filter": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.SegmentFilter"
+          }
+        },
+        "required": [
+          "filter"
+        ]
+      },
+      "fullstory.v3beta.analytics.metrics.Segment": {
+        "type": "object",
+        "description": "Either a saved segment by id or an inline filter.",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.SegmentWithId"
+          },
+          {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.SegmentWithFilter"
+          }
+        ]
+      },
+      "fullstory.v3beta.analytics.metrics.SegmentFilter": {
+        "type": "object",
+        "properties": {
+          "did": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.DidItem"
+            },
+            "description": "All AND-ed."
+          },
+          "did_not": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.DidNotItem"
+            },
+            "description": "All AND-ed. Needs a did or user item to start from."
+          },
+          "user": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.Condition"
+            },
+            "description": "Conditions on the user, AND-ed: user_email, user_name and user_id with text ops, user_signed_up with op is and\nvalue true or false, or a custom property whose scope is user."
+          },
+          "constraints": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.Constraints"
+          }
+        },
+        "description": "Selects users or sessions by what they did."
+      },
+      "fullstory.v3beta.analytics.metrics.SegmentScope": {
+        "type": "string",
+        "enum": [
+          "unspecified",
+          "session",
+          "user"
+        ],
+        "default": "unspecified",
+        "description": "Whether a segment counts events in matching sessions or from matching users.\n\n - unspecified: Not set. The default, session, applies.\n - session: Counts events in matching sessions.\n - user: Counts every event from matching users."
+      },
+      "fullstory.v3beta.analytics.metrics.TimeRange": {
+        "type": "object",
+        "properties": {
+          "preset": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.TimeRangePreset"
+          },
+          "from": {
+            "type": "string",
+            "description": "Start of a date range, as an ISO date or RFC 3339. Use with to."
+          },
+          "to": {
+            "type": "string",
+            "description": "End of a date range, as an ISO date or RFC 3339. Use with from."
+          }
+        },
+        "description": "Either a preset or a from/to date range, never both."
+      },
+      "fullstory.v3beta.analytics.metrics.TimeRangePreset": {
+        "type": "string",
+        "enum": [
+          "unspecified",
+          "today",
+          "yesterday",
+          "past_60_minutes",
+          "past_3_hours",
+          "past_6_hours",
+          "past_24_hours",
+          "past_48_hours",
+          "past_7_days",
+          "past_28_days",
+          "past_30_days",
+          "past_90_days",
+          "past_6_months",
+          "past_9_months",
+          "past_year",
+          "this_month"
+        ],
+        "default": "unspecified"
+      },
+      "fullstory.v3beta.analytics.metrics.Total": {
+        "type": "object",
+        "properties": {
+          "measure": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
+          },
+          "compare_value": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "fullstory.v3beta.analytics.metrics.Window": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/fullstory.v3beta.analytics.metrics.WindowType"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32",
+            "description": "An integer of at least 2. Not allowed for cumulative."
+          }
+        },
+        "description": "A moving window over a trend view."
+      },
+      "fullstory.v3beta.analytics.metrics.WindowType": {
+        "type": "string",
+        "enum": [
+          "unspecified",
+          "rolling",
+          "rolling_average",
+          "cumulative"
+        ],
+        "default": "unspecified",
+        "description": " - cumulative: Takes no size."
+      },
+      "google.protobuf.NullValue": {
+        "type": "string",
+        "enum": [
+          "NULL_VALUE"
+        ],
+        "default": "NULL_VALUE",
+        "description": "`NullValue` is a singleton enumeration to represent the null value for the\n`Value` type union.\n\n The JSON representation for `NullValue` is JSON `null`.\n\n - NULL_VALUE: Null value."
+      }
+    },
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "description": "The HTTP API requires an API key that you can generate from the Fullstory app. The header value takes the form \"Bearer {YOUR_API_KEY}\".",
+        "name": "Authorization",
+        "in": "header"
+      }
+    }
+  },
+  "security": [
+    {
+      "ApiKeyAuth": []
+    }
+  ]
+}
