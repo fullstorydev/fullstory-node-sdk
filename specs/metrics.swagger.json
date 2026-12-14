@@ -232,8 +232,7 @@
           "description": "Required for the URL fields (url, referrer, request_url)."
         }
       },
-      "description": "A condition on context, applied to an event (where) or to a user (SegmentFilter.user). Set exactly one of field or\nproperty.\n\nOps by field type:\n  - Text fields (user_email, user_name, user_id, city, region, country, user_agent, device_model, device_vendor,\n    app_name, app_package, app_screen, page_title, page_name, request_method): is, is_not, starts_with, ends_with,\n    contains, contains_word, not_contains_word. value is a string or a list meaning OR.\n  - Number fields (status_code, scroll_depth, viewport_width, viewport_height, screen_width, screen_height,\n    console_errors_on_page, console_warnings_on_page): is, is_not, less_than, greater_than, at_least, at_most,\n    between, not_between. value is a whole number, a list for is and is_not, or [min, max] for between and\n    not_between.\n  - Duration fields in milliseconds (active_time_on_page, time_since_page_load, time_since_session_start,\n    time_on_page): less_than, greater_than, at_least, at_most, between, not_between. value is a number or\n    [min, max].\n  - Address and version fields (ip_address, browser_version, app_version, app_os_version): is, is_not,\n    starts_with, ends_with, less_than, greater_than, at_least, at_most. value is one string.\n  - Date fields (session_start, page_start): after, before, between, not_between. value is an ISO date or RFC 3339\n    time, or [from, to].\n  - URL fields (url, referrer, request_url): as the url match on Match, with url_part required.\n  - element_text: is, is_not, contains_word, not_contains_word, starts_with, ends_with. value is a string or list.\n  - element_css: matches or not_matches. value is a CSS selector or list.\n  - element: is, value a Reference.\n  - previous_page: is or is_not, value a Reference or list.\n  - user_signed_up, is_session_entry_page, is_session_exit_page: is, value true or false.\n  - Choice fields: is or is_not, value a list of names: device (desktop, mobile, tablet, robot, unknown), browser\n    (chrome, safari, firefox, edge, ie, opera, yandex, duckduckgo, robot, unknown), os (windows, macos, linux,\n    android, ios, chrome_os, windows_phone, robot, unknown), platform (web, mobile_app, server).\n  - User fields in a segment filter: user_email, user_name, user_id with the text ops, and user_signed_up with is.\n  - Custom properties: text is, is_not, starts_with, ends_with, contains; number is, is_not, less_than,\n    greater_than, at_least, at_most; boolean is, is_not; date after, before; any type is_set or is_not_set, which\n    take no value.",
-      "x-fs-oneof": "target"
+      "description": "A condition on context, applied to an event (where) or to a user (SegmentFilter.user). Set exactly one of field or\nproperty.\n\nOps by field type:\n  - Text fields (user_email, user_name, user_id, city, region, country, user_agent, device_model, device_vendor,\n    app_name, app_package, app_screen, page_title, page_name, request_method): is, is_not, starts_with, ends_with,\n    contains, contains_word, not_contains_word. value is a string or a list meaning OR.\n  - Number fields (status_code, scroll_depth, viewport_width, viewport_height, screen_width, screen_height,\n    console_errors_on_page, console_warnings_on_page): is, is_not, less_than, greater_than, at_least, at_most,\n    between, not_between. value is a whole number, a list for is and is_not, or [min, max] for between and\n    not_between.\n  - Duration fields in milliseconds (active_time_on_page, time_since_page_load, time_since_session_start,\n    time_on_page): less_than, greater_than, at_least, at_most, between, not_between. value is a number or\n    [min, max].\n  - Address and version fields (ip_address, browser_version, app_version, app_os_version): is, is_not,\n    starts_with, ends_with, less_than, greater_than, at_least, at_most. value is one string.\n  - Date fields (session_start, page_start): after, before, between, not_between. value is an ISO date or RFC 3339\n    time, or [from, to].\n  - URL fields (url, referrer, request_url): as the url match on Match, with url_part required.\n  - element_text: is, is_not, contains_word, not_contains_word, starts_with, ends_with. value is a string or list.\n  - element_css: matches or not_matches. value is a CSS selector or list.\n  - element: is, value a Reference.\n  - previous_page: is or is_not, value a Reference or list.\n  - user_signed_up, is_session_entry_page, is_session_exit_page: is, value true or false.\n  - Choice fields: is or is_not, value a list of names: device (desktop, mobile, tablet, robot, unknown), browser\n    (chrome, safari, firefox, edge, ie, opera, yandex, duckduckgo, robot, unknown), os (windows, macos, linux,\n    android, ios, chrome_os, windows_phone, robot, unknown), platform (web, mobile_app, server).\n  - User fields in a segment filter: user_email, user_name, user_id with the text ops, and user_signed_up with is.\n  - Custom properties: text is, is_not, starts_with, ends_with, contains; number is, is_not, less_than,\n    greater_than, at_least, at_most; boolean is, is_not; date after, before; any type is_set or is_not_set, which\n    take no value."
     },
     "fullstory.v3beta.analytics.metrics.Constraints": {
       "type": "object",
@@ -328,8 +327,8 @@
       "type": "object",
       "properties": {
         "at_least": {
-          "type": "number",
-          "format": "double"
+          "type": "integer",
+          "format": "int32"
         },
         "within": {
           "type": "number",
@@ -489,8 +488,7 @@
           "$ref": "#/definitions/fullstory.v3beta.analytics.metrics.FormulaMeasure"
         }
       },
-      "description": "One measure: exactly one of count or formula, with an optional label.",
-      "x-fs-oneof": "kind"
+      "description": "One measure: exactly one of count or formula, with an optional label."
     },
     "fullstory.v3beta.analytics.metrics.MetricView": {
       "type": "object",
@@ -623,8 +621,7 @@
           "$ref": "#/definitions/fullstory.v3beta.analytics.metrics.SegmentFilter"
         }
       },
-      "description": "Either a saved segment by id or an inline filter.",
-      "x-fs-oneof": "kind"
+      "description": "Either a saved segment by id or an inline filter."
     },
     "fullstory.v3beta.analytics.metrics.SegmentFilter": {
       "type": "object",
