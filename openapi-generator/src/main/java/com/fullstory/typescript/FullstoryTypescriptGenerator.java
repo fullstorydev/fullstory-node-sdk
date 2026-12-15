@@ -26,7 +26,7 @@ public class FullstoryTypescriptGenerator extends AbstractTypeScriptClientCodege
   protected String fsPrefix = "fullstory.v2";
   // v3beta and later schemas are nested one level deeper, i.e. fullstory.v3beta.analytics.metrics.Measure
   private static final java.util.regex.Pattern FS_VERSIONED_PREFIX = java.util.regex.Pattern
-      .compile("^fullstory\\.v\\d+(beta\\d*)?\\..+");
+      .compile("^fullstory\\.v([3-9]|\\d{2,})(beta\\d*)?\\..+");
 
   // index of the first segment that is a type name (capitalized), i.e. 4 for fullstory.v3beta.analytics.metrics.Match.UrlPart
   private int typeStartIndex(String[] segments) {
