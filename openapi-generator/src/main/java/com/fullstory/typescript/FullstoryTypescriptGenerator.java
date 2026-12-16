@@ -24,6 +24,23 @@ public class FullstoryTypescriptGenerator extends AbstractTypeScriptClientCodege
   // source folder where to write the files, relative to root
   protected String sourceFolder = "src";
   protected String fsPrefix = "fullstory.v2";
+  // v3beta and later schemas are nested one level deeper, i.e. fullstory.v3beta.analytics.metrics.Measure
+  private static final java.util.regex.Pattern FS_VERSIONED_PREFIX = java.util.regex.Pattern
+      .compile("^fullstory\\.v([3-9]|\\d{2,})(beta\\d*)?\\..+");
+
+  // index of the first segment that is a type name (capitalized), i.e. 4 for fullstory.v3beta.analytics.metrics.Match.UrlPart
+  private int typeStartIndex(String[] segments) {
+    for (int i = 1; i < segments.length; i++) {
+      if (Character.isUpperCase(segments[i].charAt(0))) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  private boolean isFsName(String name) {
+    return name != null && (name.startsWith(fsPrefix) || FS_VERSIONED_PREFIX.matcher(name).matches());
+  }
   protected String resourceName = "";
   protected Map<String, List<String>> skipGenerateOperation = new HashMap<>();
 
@@ -119,6 +136,13 @@ public class FullstoryTypescriptGenerator extends AbstractTypeScriptClientCodege
       if (segments.length > 2) {
         name = segments[segments.length - 1];
       }
+    } else if (isFsName(name)) {
+      // v3beta+: nested protobuf types (Window.Type) are joined into one name (WindowType) so they don't collide
+      String[] segments = name.split("\\.");
+      int typeStart = typeStartIndex(segments);
+      if (typeStart > 0) {
+        name = String.join("", Arrays.copyOfRange(segments, typeStart, segments.length));
+      }
     }
 
     return super.toTypescriptTypeName(name, safePrefix);
@@ -178,6 +202,11 @@ public class FullstoryTypescriptGenerator extends AbstractTypeScriptClientCodege
       if (segments.length > 2) {
         name = segments[2];
       }
+    } else if (isFsName(name)) {
+      // the package right before the type name, i.e. metrics
+      String[] segments = name.split("\\.");
+      int typeStart = typeStartIndex(segments);
+      name = typeStart > 2 ? segments[typeStart - 1] : "";
     } else {
       // if not starting with fsPrefix, then don't put in any subfolder.
       name = "";
