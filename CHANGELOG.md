@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2-beta.1
+- [#76](https://github.com/fullstorydev/fullstory-node-sdk/pull/76), [#77](https://github.com/fullstorydev/fullstory-node-sdk/pull/77) add the new Metrics API (beta).
+  - Add `MetricsApi`, available on the client as `metrics`.
+  - Add request/response models under `src/model/metrics` (e.g. `ComputeMetricRequest`, `ComputeMetricResponse`, `Measure`, `MetricView`, `Segment`, `TimeRange`).
+  - Add the `metrics.swagger.json` spec and tests.
+
 ## 1.1.1
 - [#68](https://github.com/fullstorydev/fullstory-node-sdk/pull/68) Bump @babel/traverse from 7.21.3 to 7.23.9
 - [#69](https://github.com/fullstorydev/fullstory-node-sdk/pull/69) Bump axios and @openapitools/openapi-generator-cli
